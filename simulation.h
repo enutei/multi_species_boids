@@ -59,8 +59,8 @@ class Simulation {
                     }
                 }
                 ImGui::SFML::Update(window, deltaClock.restart());
-                // GUIの処理
-                guiManager.process(world, sim_width, gui_width, sim_height);
+                // GUIの処理（停止フラグを渡す）
+                guiManager.process(world, is_stop, sim_width, gui_width, sim_height);
 
                 if(!is_stop){
                     world.ProgressOneStep();

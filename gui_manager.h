@@ -20,10 +20,14 @@ bool isPointNearLine(const ImVec2& p, const ImVec2& a, const ImVec2& b, float th
 
 class GuiManager {
 public:
-    GuiManager() : selected_node(-1), selected_edge_src(-1), selected_edge_dst(-1) {}
+    GuiManager()
+        : selected_node(-1)
+        , selected_edge_src(-1)
+        , selected_edge_dst(-1)
+        , new_species_boid_count(100) {}
 
     // 毎フレーム update/render の間に呼ぶ
-    void process(World& world, int sim_width, int gui_width, int window_height) {
+    void process(World& world, bool is_paused, int sim_width, int gui_width, int window_height) {
         Species& species = world.getSpecies();
 
         // 画面全体を覆う透明なウィンドウを作成（グラフ描画用）
@@ -230,7 +234,7 @@ public:
 
             ImGui::SliderFloat("Separation Weight", &weight.avoid_weight, 0.0f, 5.0f);
             ImGui::SliderFloat("Alignment Weight",  &weight.align_weight, 0.0f, 5.0f);
-            ImGui::SliderFloat("Cohesion Weight",   &weight.unite_weight, 0.0f, 5.0f);
+            ImGui::SliderFloat("Cohesion Weight",   &weight.unite_weight, -5.0f, 5.0f);
         } else {
             ImGui::Text("Select a node (Species) or an edge (Interaction) to edit.");
         }
@@ -287,6 +291,26 @@ public:
             ImGui::EndTable();
         }
 
+        // --- 追加: 停止中のみ種を追加できるボタン & 追加数の指定 ---
+        ImGui::Separator();
+        ImGui::Text("Species Management");
+
+        if (!is_paused) {
+            ImGui::BeginDisabled();
+        }
+
+        ImGui::InputInt("Boids per new species", &new_species_boid_count);
+        if (new_species_boid_count < 0) new_species_boid_count = 0;
+
+        if (ImGui::Button("Add Species")) {
+            world.addDefaultSpecies(new_species_boid_count);
+        }
+
+        if (!is_paused) {
+            ImGui::EndDisabled();
+            ImGui::TextDisabled("Pause (Space) to add species.");
+        }
+
         ImGui::End();
     }
 
@@ -294,4 +318,5 @@ private:
     int selected_node;
     int selected_edge_src;
     int selected_edge_dst;
+    int new_species_boid_count;
 };
