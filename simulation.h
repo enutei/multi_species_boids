@@ -26,14 +26,10 @@ class Simulation {
                 60.0f,              // unite_radius (cohesion)
                 35.0f,              // align_radius
                 2.0f,               // max_speed
-                sf::Color::Red      // color
+                sf::Color::Red,     // color
+                { 1.5f, 0.25f, 0.05f } // self_weight (avoid, unite, align)
             };
-            weightParam species1_weights = {
-                1.5f,   // avoid_weight
-                0.25f,  // unite_weight
-                0.05f   // align_weight
-            };
-            world.getSpecies().addSpecies(species1_params, species1_weights);
+            world.getSpecies().addSpecies(species1_params);
 
             world.addBoidsFromSpecies(0, 150);
             //end temp

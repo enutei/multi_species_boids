@@ -31,3 +31,5 @@ imgui.ini
 Thumbs.db
 *.swp
 *~
+
+/preset

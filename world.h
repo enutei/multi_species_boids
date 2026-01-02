@@ -21,8 +21,14 @@ class World{
         std::vector<Boid>& getBoidList() {
             return boid_list;
         }
+        const std::vector<Boid>& getBoidList() const {
+            return boid_list;
+        }
 
         Species& getSpecies() {
+            return species;
+        }
+        const Species& getSpecies() const {
             return species;
         }
 
@@ -62,9 +68,10 @@ class World{
             constexpr int palette_size = sizeof(palette) / sizeof(palette[0]);
             param.color = palette[idx % palette_size];
 
-            // 分離 > 結合 > 整列 の強さ
-            weightParam self_weight{1.5f, 0.25f, 0.05f};
-            species.addSpecies(param, self_weight);
+            // 分離 > 結合 > 整列 の強さ（自己ループ用）
+            param.self_weight = {1.5f, 0.25f, 0.05f};
+
+            species.addSpecies(param);
             addBoidsFromSpecies(idx, boid_count);
         }
 
@@ -88,6 +95,13 @@ class World{
             }
 
             species.removeSpecies(index);
+        }
+
+        // 全ての種と Boid を削除（プリセット読み込み用）
+        void clearAll() {
+            boid_list.clear();
+            next_boid_list.clear();
+            species.clear();
         }
 
         // 全ての Boid の位置をランダムに再配置（速度・種IDは保持）

@@ -2,10 +2,12 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <cstring>
 #include <SFML/Graphics.hpp>
 #include "imgui/imgui.h"
 #include "imgui-sfml/imgui-SFML.h"
 #include "world.h"
+#include "preset_manager.h"
 
 // 数学ヘルパー: 点pが線分abの近くにあるか判定
 bool isPointNearLine(const ImVec2& p, const ImVec2& a, const ImVec2& b, float thickness) {
@@ -30,6 +32,7 @@ public:
     void process(World& world, bool is_paused, int sim_width, int gui_width, int window_height) {
         Species& species = world.getSpecies();
 
+        // --- Graph View ---
         // 画面全体を覆う透明なウィンドウを作成（グラフ描画用）
         ImGui::SetNextWindowPos(ImVec2((float)sim_width, 0.0f));
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
@@ -194,7 +197,7 @@ public:
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
         ImGui::Begin("Parameter Editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
 
-        // dt を GUI から編集（スライダ + 数値入力）
+        // dt （スライダ + 入力）
         float dt = world.getDt();
         ImGui::Text("dt");
         ImGui::SameLine();
@@ -202,18 +205,23 @@ public:
         ImGui::SliderFloat("##dt_slider", &dt, 0.0f, 5.0f);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(80.0f);
-        if (ImGui::InputFloat("##dt_input", &dt)) {
-            // ここではクランプなし（必要なら 0〜5 に丸めても良い）
-        }
+        ImGui::InputFloat("##dt_input", &dt);
         world.setDt(dt);
 
         ImGui::Separator();
+
+        // プリセット名（拡張子はPresetManager側で付与）
+        static char node_preset_name[128]  = "default_node";
+        static char edge_preset_name[128]  = "default_edge";
+        static char project_file[128]      = "default_project";
+        static int  node_preset_index      = 0;
+        static int  edge_preset_index      = 0;
+        static int  project_preset_index   = 0;
 
         if (selected_node != -1) {
             ImGui::Text("Editing Species [%d]", selected_node);
             ImGui::Separator();
             
-            // SpeciesParamの取得（参照で受け取って直接書き換える）
             SpeciesParam& param = species.getSpeciesParamRef(selected_node); 
 
             // Separation Radius
@@ -275,12 +283,47 @@ public:
                 ImGui::EndDisabled();
             }
 
+            // --- Node Preset（選択中ノード1つ分） ---
+            ImGui::Separator();
+            ImGui::Text("Node Preset");
+            ImGui::InputText("##node_preset_name", node_preset_name, IM_ARRAYSIZE(node_preset_name));
+
+            // 既存プリセットから選択
+            auto node_list = PresetManager::listPresets("species");
+            if (!node_list.empty()) {
+                if (node_preset_index < 0 || node_preset_index >= (int)node_list.size()) {
+                    node_preset_index = 0;
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(140.0f);
+                const char* preview = node_list[node_preset_index].c_str();
+                if (ImGui::BeginCombo("##node_preset_combo", preview)) {
+                    for (int i = 0; i < (int)node_list.size(); ++i) {
+                        bool is_selected = (i == node_preset_index);
+                        if (ImGui::Selectable(node_list[i].c_str(), is_selected)) {
+                            node_preset_index = i;
+                            std::strncpy(node_preset_name, node_list[i].c_str(), sizeof(node_preset_name));
+                            node_preset_name[sizeof(node_preset_name) - 1] = '\0';
+                        }
+                        if (is_selected) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+            }
+
+            if (ImGui::Button("Save Node Preset")) {
+                PresetManager::saveSpeciesParams(param, node_preset_name);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Load Node Preset")) {
+                PresetManager::loadSpeciesParams(param, node_preset_name);
+            }
+
         } else if (selected_edge_src != -1 && selected_edge_dst != -1) {
             ImGui::Text("Editing Interaction: [%d] -> [%d]", selected_edge_src, selected_edge_dst);
             ImGui::Text("(How Species %d reacts to Species %d)", selected_edge_src, selected_edge_dst);
             ImGui::Separator();
 
-            // weightParamの取得
             weightParam& weight = species.getWeightParamRef(selected_edge_src, selected_edge_dst);
 
             // Separation Weight
@@ -310,11 +353,46 @@ public:
             ImGui::SetNextItemWidth(80.0f);
             ImGui::InputFloat("##coh_weight_input", &weight.unite_weight);
 
+            // --- Edge Preset（選択中エッジ1つ分） ---
+            ImGui::Separator();
+            ImGui::Text("Edge Preset");
+            ImGui::InputText("##edge_preset_name", edge_preset_name, IM_ARRAYSIZE(edge_preset_name));
+
+            auto edge_list = PresetManager::listPresets("weights");
+            if (!edge_list.empty()) {
+                if (edge_preset_index < 0 || edge_preset_index >= (int)edge_list.size()) {
+                    edge_preset_index = 0;
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(140.0f);
+                const char* preview = edge_list[edge_preset_index].c_str();
+                if (ImGui::BeginCombo("##edge_preset_combo", preview)) {
+                    for (int i = 0; i < (int)edge_list.size(); ++i) {
+                        bool is_selected = (i == edge_preset_index);
+                        if (ImGui::Selectable(edge_list[i].c_str(), is_selected)) {
+                            edge_preset_index = i;
+                            std::strncpy(edge_preset_name, edge_list[i].c_str(), sizeof(edge_preset_name));
+                            edge_preset_name[sizeof(edge_preset_name) - 1] = '\0';
+                        }
+                        if (is_selected) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+            }
+
+            if (ImGui::Button("Save Edge Preset")) {
+                PresetManager::saveWeights(weight, edge_preset_name);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Load Edge Preset")) {
+                PresetManager::loadWeights(weight, edge_preset_name);
+            }
+
         } else {
             ImGui::Text("Select a node (Species) or an edge (Interaction) to edit.");
         }
 
-        // --- 追加: インタラクションマトリクスで辺を選択 ---
+        // --- インタラクションマトリクス ---
         ImGui::Separator();
         ImGui::Text("Interaction Matrix (row: observer, column: target)");
 
@@ -366,7 +444,7 @@ public:
             ImGui::EndTable();
         }
 
-        // --- 追加: 停止中のみ種を追加できるボタン & 追加数の指定 ---
+        // --- 種追加 ---
         ImGui::Separator();
         ImGui::Text("Species Management");
 
@@ -386,14 +464,53 @@ public:
             ImGui::TextDisabled("Pause (Space) to add species.");
         }
 
-        // --- 追加: 全 Boid 位置のランダム再配置 ---
+        // --- 全 Boid 位置のランダム再配置 ---
         ImGui::Separator();
         ImGui::Text("Simulation Utilities");
         if (ImGui::Button("Randomize All Boid Positions")) {
             world.randomizeBoidPositions();
         }
 
-        ImGui::End();
+        // --- Project Preset（世界全体） ---
+        ImGui::Separator();
+        ImGui::Text("Project Preset");
+        ImGui::InputText("##project_file", project_file, IM_ARRAYSIZE(project_file));
+
+        auto project_list = PresetManager::listPresets("project");
+        if (!project_list.empty()) {
+            if (project_preset_index < 0 || project_preset_index >= (int)project_list.size()) {
+                project_preset_index = 0;
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            const char* preview = project_list[project_preset_index].c_str();
+            if (ImGui::BeginCombo("##project_preset_combo", preview)) {
+                for (int i = 0; i < (int)project_list.size(); ++i) {
+                    bool is_selected = (i == project_preset_index);
+                    if (ImGui::Selectable(project_list[i].c_str(), is_selected)) {
+                        project_preset_index = i;
+                        std::strncpy(project_file, project_list[i].c_str(), sizeof(project_file));
+                        project_file[sizeof(project_file) - 1] = '\0';
+                    }
+                    if (is_selected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+        }
+
+        if (ImGui::Button("Save Project")) {
+            PresetManager::saveProject(world, project_file);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Load Project")) {
+            if (PresetManager::loadProject(world, project_file)) {
+                selected_node = -1;
+                selected_edge_src = -1;
+                selected_edge_dst = -1;
+            }
+        }
+
+        ImGui::End(); // Parameter Editor
     }
 
 private:
