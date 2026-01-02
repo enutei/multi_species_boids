@@ -194,11 +194,19 @@ public:
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
         ImGui::Begin("Parameter Editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
 
-        // dt を GUI から編集
+        // dt を GUI から編集（スライダ + 数値入力）
         float dt = world.getDt();
-        if (ImGui::SliderFloat("dt", &dt, 0.0f, 5.0f)) {
-            world.setDt(dt);
+        ImGui::Text("dt");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(140.0f);
+        ImGui::SliderFloat("##dt_slider", &dt, 0.0f, 5.0f);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(80.0f);
+        if (ImGui::InputFloat("##dt_input", &dt)) {
+            // ここではクランプなし（必要なら 0〜5 に丸めても良い）
         }
+        world.setDt(dt);
+
         ImGui::Separator();
 
         if (selected_node != -1) {
@@ -208,10 +216,41 @@ public:
             // SpeciesParamの取得（参照で受け取って直接書き換える）
             SpeciesParam& param = species.getSpeciesParamRef(selected_node); 
 
-            ImGui::SliderFloat("Separation Radius", &param.avoid_radius, 0.0f, 100.0f);
-            ImGui::SliderFloat("Alignment Radius",  &param.align_radius, 0.0f, 100.0f);
-            ImGui::SliderFloat("Cohesion Radius",   &param.unite_radius, 0.0f, 100.0f);
-            ImGui::SliderFloat("Max Speed",         &param.max_speed, 0.1f, 10.0f);
+            // Separation Radius
+            ImGui::Text("Separation Radius");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##sep_radius_slider", &param.avoid_radius, 0.0f, 100.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##sep_radius_input", &param.avoid_radius);
+
+            // Alignment Radius
+            ImGui::Text("Alignment Radius");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##align_radius_slider", &param.align_radius, 0.0f, 100.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##align_radius_input", &param.align_radius);
+
+            // Cohesion Radius
+            ImGui::Text("Cohesion Radius");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##coh_radius_slider", &param.unite_radius, 0.0f, 100.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##coh_radius_input", &param.unite_radius);
+
+            // Max Speed
+            ImGui::Text("Max Speed");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##max_speed_slider", &param.max_speed, 0.1f, 10.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##max_speed_input", &param.max_speed);
             
             float col[3] = { param.color.r / 255.0f, param.color.g / 255.0f, param.color.b / 255.0f };
             if (ImGui::ColorEdit3("Color", col)) {
@@ -244,9 +283,33 @@ public:
             // weightParamの取得
             weightParam& weight = species.getWeightParamRef(selected_edge_src, selected_edge_dst);
 
-            ImGui::SliderFloat("Separation Weight", &weight.avoid_weight, 0.0f, 5.0f);
-            ImGui::SliderFloat("Alignment Weight",  &weight.align_weight, 0.0f, 5.0f);
-            ImGui::SliderFloat("Cohesion Weight",   &weight.unite_weight, -5.0f, 5.0f);
+            // Separation Weight
+            ImGui::Text("Separation Weight");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##sep_weight_slider", &weight.avoid_weight, 0.0f, 5.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##sep_weight_input", &weight.avoid_weight);
+
+            // Alignment Weight
+            ImGui::Text("Alignment Weight");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##align_weight_slider", &weight.align_weight, 0.0f, 5.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##align_weight_input", &weight.align_weight);
+
+            // Cohesion Weight（負値も可）
+            ImGui::Text("Cohesion Weight");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(140.0f);
+            ImGui::SliderFloat("##coh_weight_slider", &weight.unite_weight, -5.0f, 5.0f);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputFloat("##coh_weight_input", &weight.unite_weight);
+
         } else {
             ImGui::Text("Select a node (Species) or an edge (Interaction) to edit.");
         }
