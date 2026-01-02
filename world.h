@@ -90,6 +90,17 @@ class World{
             species.removeSpecies(index);
         }
 
+        // 全ての Boid の位置をランダムに再配置（速度・種IDは保持）
+        void randomizeBoidPositions() {
+            for (auto& b : boid_list) {
+                sf::Vector2f position{
+                    static_cast<float>(std::rand() % world_width),
+                    static_cast<float>(std::rand() % world_height)
+                };
+                b.setPosition(position);
+            }
+        }
+
         float getDt() const { return dt; }
         void setDt(float new_dt) { dt = new_dt; }
 

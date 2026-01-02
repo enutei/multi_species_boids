@@ -168,10 +168,9 @@ public:
         // --- 3. ノードの描画と判定 ---
         for (int i = 0; i < count; ++i) {
             bool is_selected = (selected_node == i);
-            ImU32 color = IM_COL32(100, 100, 255, 255);
-            // Speciesの色を取得して反映するとより良い
-            // sf::Color sc = species.getSpeciesParam(i).color;
-            // color = IM_COL32(sc.r, sc.g, sc.b, 255);
+            // 各種ごとの色を反映
+            sf::Color sc = species.getSpeciesParam(i).color;
+            ImU32 color = IM_COL32(sc.r, sc.g, sc.b, 255);
 
             draw_list->AddCircleFilled(nodes[i], 20.0f, color);
             if (is_selected) {
@@ -309,6 +308,13 @@ public:
         if (!is_paused) {
             ImGui::EndDisabled();
             ImGui::TextDisabled("Pause (Space) to add species.");
+        }
+
+        // --- 追加: 全 Boid 位置のランダム再配置 ---
+        ImGui::Separator();
+        ImGui::Text("Simulation Utilities");
+        if (ImGui::Button("Randomize All Boid Positions")) {
+            world.randomizeBoidPositions();
         }
 
         ImGui::End();
