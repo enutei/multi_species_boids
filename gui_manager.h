@@ -23,7 +23,9 @@ public:
     GuiManager() : selected_node(-1), selected_edge_src(-1), selected_edge_dst(-1) {}
 
     // 毎フレーム update/render の間に呼ぶ
-    void process(Species& species, int sim_width, int gui_width, int window_height) {
+    void process(World& world, int sim_width, int gui_width, int window_height) {
+        Species& species = world.getSpecies();
+
         // 画面全体を覆う透明なウィンドウを作成（グラフ描画用）
         ImGui::SetNextWindowPos(ImVec2((float)sim_width, 0.0f));
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
@@ -190,6 +192,13 @@ public:
         ImGui::SetNextWindowPos(ImVec2((float)sim_width, (float)window_height / 2.0f));
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
         ImGui::Begin("Parameter Editor", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+
+        // dt を GUI から編集
+        float dt = world.getDt();
+        if (ImGui::SliderFloat("dt", &dt, 0.0f, 5.0f)) {
+            world.setDt(dt);
+        }
+        ImGui::Separator();
 
         if (selected_node != -1) {
             ImGui::Text("Editing Species [%d]", selected_node);

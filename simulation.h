@@ -21,16 +21,21 @@ class Simulation {
         void run() {
             World world(sim_width, sim_height);
 
-            //temp
-            SpeciesParam species1_params = {10.0f, 30.0f, 30.0f, 2.0f, sf::Color::Red};
-            weightParam species1_weights = {1.5f, 1.0f, 1.0f};
+            SpeciesParam species1_params = {
+                12.0f,              // avoid_radius
+                60.0f,              // unite_radius (cohesion)
+                35.0f,              // align_radius
+                2.0f,               // max_speed
+                sf::Color::Red      // color
+            };
+            weightParam species1_weights = {
+                1.5f,   // avoid_weight
+                0.25f,  // unite_weight
+                0.05f   // align_weight
+            };
             world.getSpecies().addSpecies(species1_params, species1_weights);
-            SpeciesParam species2_params = {15.0f, 40.0f, 25.0f, 1.5f, sf::Color::Blue};
-            weightParam species2_weights = {1.0f, 1.2f, 1.0f};
-            world.getSpecies().addSpecies(species2_params, species2_weights);
 
-            world.addBoidsFromSpecies(0, 100);
-            world.addBoidsFromSpecies(1, 100);
+            world.addBoidsFromSpecies(0, 150);
             //end temp
             
             sf::RenderWindow window(sf::VideoMode(sim_width + gui_width, sim_height), "Simulation");
@@ -55,12 +60,12 @@ class Simulation {
                 }
                 ImGui::SFML::Update(window, deltaClock.restart());
                 // GUIの処理
-                guiManager.process(world.getSpecies(), sim_width, gui_width, sim_height);
-                if(is_stop){
+                guiManager.process(world, sim_width, gui_width, sim_height);
 
-                }else{
+                if(!is_stop){
                     world.ProgressOneStep();
                 }
+
                 window.clear();
                 const auto& boid_list = world.getBoidList();
                 Species& species = world.getSpecies();

@@ -49,11 +49,11 @@ class World{
             int idx = species.getCount();
 
             SpeciesParam param;
-            // 「普通の Boids」っぽい挙動用の適当な初期値
-            param.avoid_radius = 15.0f;
-            param.unite_radius  = 40.0f;
-            param.align_radius  = 30.0f;
-            param.max_speed     = 2.0f;
+            // 「普通の Boids」っぽい挙動用の初期値
+            param.avoid_radius = 12.0f;   // 近距離の分離
+            param.align_radius = 35.0f;   // 中距離の整列
+            param.unite_radius = 60.0f;   // 遠距離の結合
+            param.max_speed    = 2.0f;
 
             static const sf::Color palette[] = {
                 sf::Color::Green, sf::Color::Red,   sf::Color::Blue,
@@ -62,7 +62,8 @@ class World{
             constexpr int palette_size = sizeof(palette) / sizeof(palette[0]);
             param.color = palette[idx % palette_size];
 
-            weightParam self_weight{1.5f, 0.05f, 0.25f};
+            // 分離 > 結合 > 整列 の強さ
+            weightParam self_weight{1.5f, 0.25f, 0.05f};
             species.addSpecies(param, self_weight);
             addBoidsFromSpecies(idx, boid_count);
         }
