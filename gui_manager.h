@@ -39,27 +39,25 @@ public:
         // 描画リストを取得（低レベル描画用）
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
         
-        // 入力処理用（透明ウィンドウだと入力を受け取れないので、別途判定する）
+        // 入力処理用
         ImVec2 mouse_pos = ImGui::GetMousePos();
         bool mouse_clicked = ImGui::IsMouseClicked(0);
-        // ImGuiのウィンドウ上（スライダーなど）にマウスがない時だけグラフ判定
         bool interactable = !ImGui::GetIO().WantCaptureMouse; 
 
-        int count = species.getCount(); // SpeciesにgetCount()を追加してください
-        if (count == 0) { ImGui::End(); return; }
+        int count = species.getCount();
+        // ※ 種が 0 個でもここでは return せず、下の Parameter Editor を表示できるようにする
 
         // --- 1. ノード座標の計算 (円形配置) ---
         ImVec2 center(sim_width + gui_width / 2.0f, window_height / 4.0f);
-        float radius = 100.0f; // 少し小さく調整（GUI幅に収まるように）
+        float radius = 100.0f;
         std::vector<ImVec2> nodes(count);
         for (int i = 0; i < count; ++i) {
-            float angle = (float)i / count * 2.0f * 3.14159f - 1.57f; // 上から開始
+            float angle = (float)i / count * 2.0f * 3.14159f - 1.57f;
             nodes[i] = ImVec2(center.x + cos(angle) * radius, center.y + sin(angle) * radius);
         }
 
         // --- 2. 辺（矢印）の描画と判定 ---
         if (interactable && mouse_clicked) {
-            // クリック時、一旦選択解除
             selected_node = -1;
             selected_edge_src = -1;
             selected_edge_dst = -1;
@@ -208,7 +206,6 @@ public:
             ImGui::Separator();
             
             // SpeciesParamの取得（参照で受け取って直接書き換える）
-            // ※ getSpeciesParamRefの実装が必要
             SpeciesParam& param = species.getSpeciesParamRef(selected_node); 
 
             ImGui::SliderFloat("Separation Radius", &param.avoid_radius, 0.0f, 100.0f);
@@ -221,6 +218,22 @@ public:
                 param.color.r = static_cast<sf::Uint8>(col[0] * 255);
                 param.color.g = static_cast<sf::Uint8>(col[1] * 255);
                 param.color.b = static_cast<sf::Uint8>(col[2] * 255);
+            }
+
+            // 停止中のみ種削除を許可
+            ImGui::Separator();
+            if (is_paused) {
+                if (ImGui::Button("Delete This Species")) {
+                    int delete_index = selected_node;
+                    world.removeSpecies(delete_index);
+                    selected_node = -1;
+                    selected_edge_src = -1;
+                    selected_edge_dst = -1;
+                }
+            } else {
+                ImGui::BeginDisabled();
+                ImGui::Button("Delete This Species");
+                ImGui::EndDisabled();
             }
 
         } else if (selected_edge_src != -1 && selected_edge_dst != -1) {
