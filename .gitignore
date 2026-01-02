@@ -1,0 +1,33 @@
+# Build artifacts
+/build/
+/bin/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+/main
+
+# Object / library / binaries
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.dylib
+*.lib
+*.exe
+*.out
+*.log
+
+# ImGui / runtime configs
+imgui.ini
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
