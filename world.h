@@ -115,6 +115,42 @@ class World{
             }
         }
 
+        // 指定した種に属する Boid 数を取得
+        int getBoidCountForSpecies(int species_id) const {
+            if (species_id < 0 || species_id >= species.getCount()) return 0;
+            int cnt = 0;
+            for (const auto& b : boid_list) {
+                if (b.getSpeciesID() == species_id) ++cnt;
+            }
+            return cnt;
+        }
+
+        // 指定した種の Boid 数を変更し、変更があれば全 Boid の位置をランダムに再配置
+        void setBoidCountForSpecies(int species_id, int new_count) {
+            if (species_id < 0 || species_id >= species.getCount() || new_count < 0) return;
+
+            int current = getBoidCountForSpecies(species_id);
+            if (new_count == current) return;
+
+            if (new_count < current) {
+                int to_remove = current - new_count;
+                for (auto it = boid_list.begin(); it != boid_list.end() && to_remove > 0; ) {
+                    if (it->getSpeciesID() == species_id) {
+                        it = boid_list.erase(it);
+                        --to_remove;
+                    } else {
+                        ++it;
+                    }
+                }
+            } else {
+                int to_add = new_count - current;
+                addBoidsFromSpecies(species_id, to_add);
+            }
+
+            // 個体数変更後に全個体の位置をリセット
+            randomizeBoidPositions();
+        }
+
         float getDt() const { return dt; }
         void setDt(float new_dt) { dt = new_dt; }
 

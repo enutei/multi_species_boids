@@ -11,8 +11,8 @@ int main(int argc, char** argv)
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
     
     // シミュレーション領域のサイズ
-    int sim_width = argc > 1 ? std::stoi(argv[1]) : 900;
-    int sim_height = argc > 2 ? std::stoi(argv[2]) : sim_width;
+    int sim_width = argc > 1 ? std::stoi(argv[1]) : 1200;
+    int sim_height = argc > 2 ? std::stoi(argv[2]) : 900;
     
     // GUI領域の幅 (固定値400pxなど)
     int gui_width = 400;

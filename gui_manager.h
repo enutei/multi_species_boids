@@ -33,22 +33,26 @@ public:
         Species& species = world.getSpecies();
 
         // --- Graph View ---
-        // 画面全体を覆う透明なウィンドウを作成（グラフ描画用）
         ImGui::SetNextWindowPos(ImVec2((float)sim_width, 0.0f));
         ImGui::SetNextWindowSize(ImVec2((float)gui_width, (float)window_height / 2.0f));
         ImGui::Begin("Graph View", nullptr, 
             ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoInputs);
         
-        // 描画リストを取得（低レベル描画用）
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
         
-        // 入力処理用
         ImVec2 mouse_pos = ImGui::GetMousePos();
         bool mouse_clicked = ImGui::IsMouseClicked(0);
         bool interactable = !ImGui::GetIO().WantCaptureMouse; 
 
         int count = species.getCount();
-        // ※ 種が 0 個でもここでは return せず、下の Parameter Editor を表示できるようにする
+
+        // 種数に合わせて編集用個体数バッファを更新
+        if ((int)species_population_edit.size() != count) {
+            species_population_edit.assign(count, 0);
+            for (int i = 0; i < count; ++i) {
+                species_population_edit[i] = world.getBoidCountForSpecies(i);
+            }
+        }
 
         // --- 1. ノード座標の計算 (円形配置) ---
         ImVec2 center(sim_width + gui_width / 2.0f, window_height / 4.0f);
@@ -210,7 +214,7 @@ public:
 
         ImGui::Separator();
 
-        // プリセット名（拡張子はPresetManager側で付与）
+        // プリセット名などの変数宣言
         static char node_preset_name[128]  = "default_node";
         static char edge_preset_name[128]  = "default_edge";
         static char project_file[128]      = "default_project";
@@ -265,6 +269,32 @@ public:
                 param.color.r = static_cast<sf::Uint8>(col[0] * 255);
                 param.color.g = static_cast<sf::Uint8>(col[1] * 255);
                 param.color.b = static_cast<sf::Uint8>(col[2] * 255);
+            }
+
+            // 個体数編集（停止中のみ変更可）
+            ImGui::Separator();
+            int current_boid_count = world.getBoidCountForSpecies(selected_node);
+            int& edit_boid_count = species_population_edit[selected_node];
+
+            ImGui::Text("Boid Count");
+            ImGui::Text("Current: %d", current_boid_count);
+
+            if (!is_paused) {
+                ImGui::BeginDisabled();
+            }
+
+            ImGui::InputInt("New Count", &edit_boid_count);
+            if (edit_boid_count < 0) edit_boid_count = 0;
+
+            if (ImGui::Button("Apply Boid Count")) {
+                world.setBoidCountForSpecies(selected_node, edit_boid_count);
+                // 実際の数に合わせてバッファを同期
+                species_population_edit[selected_node] = world.getBoidCountForSpecies(selected_node);
+            }
+
+            if (!is_paused) {
+                ImGui::EndDisabled();
+                ImGui::TextDisabled("Pause (Space) to change boid count.");
             }
 
             // 停止中のみ種削除を許可
@@ -518,4 +548,5 @@ private:
     int selected_edge_src;
     int selected_edge_dst;
     int new_species_boid_count;
+    std::vector<int> species_population_edit;
 };
