@@ -6,6 +6,10 @@
 
 SFML と ImGui を用いて、リアルタイムにパラメータを調整しながら挙動を観察できます。
 
+## Demo
+
+▶ [Multi-Species Boids の動作動画を X で見る](https://x.com/eguchi1012/status/2007728975536353642)
+
 ---
 
 ## 主な機能
